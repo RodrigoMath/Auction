@@ -6,6 +6,7 @@ import (
 	"fullcycle-auction_go/internal/entity/bid_entity"
 	"fullcycle-auction_go/internal/internal_error"
 	"fullcycle-auction_go/internal/usecase/bid_usecase"
+	"os"
 	"time"
 )
 
@@ -77,6 +78,13 @@ func (au *AuctionUseCase) CreateAuction(
 	if err != nil {
 		return err
 	}
+
+	// Start automatic closure goroutine
+	go func() {
+		duration, _ := time.ParseDuration(os.Getenv("AUCTION_CLOSE_TIME"))
+		time.Sleep(duration)
+		au.auctionRepositoryInterface.CloseAuction(ctx, auction.Id)
+	}()
 
 	if err := au.auctionRepositoryInterface.CreateAuction(
 		ctx, auction); err != nil {
